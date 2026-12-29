@@ -1,0 +1,11 @@
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+/visual-pin/
+/compare-sheet/
+/skills/visual-pin/visual-pin/
+/skills/compare-sheet/compare-sheet/
+.DS_Store
+._*

@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:;">
+<title>指摘シート</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #f4f4f5;
+    color: #18181b;
+    font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-size: 13px;
+  }
+  #vp-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #ffffff;
+    border-bottom: 1px solid #d4d4d8;
+  }
+  #vp-title { font-size: 14px; font-weight: 700; margin-right: 4px; }
+  button {
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 10px;
+    color: #18181b;
+    background: #ffffff;
+    border: 1px solid #a1a1aa;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button:hover { background: #f4f4f5; }
+  button[aria-pressed="true"] { color: #ffffff; background: #18181b; border-color: #18181b; }
+  #vp-pause[hidden] { display: none; }
+  #vp-status { font-size: 12px; color: #52525b; }
+  main { display: flex; gap: 12px; align-items: flex-start; padding: 12px; }
+  #vp-stage {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: #ffffff;
+    border: 1px solid #d4d4d8;
+    border-radius: 6px;
+  }
+  #vp-content { position: relative; }
+  #vp-image { display: block; width: 100%; height: 100%; }
+  #vp-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 0;
+    background: #ffffff;
+    transform-origin: 0 0;
+  }
+  #vp-overlay { position: absolute; inset: 0; overflow: hidden; }
+  .vp-mark { position: absolute; }
+  .vp-pin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    background: #e02020;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px #ffffff;
+    transform: translate(-50%, -50%);
+  }
+  .vp-circle { border: 2px solid #e02020; border-radius: 50%; box-shadow: 0 0 0 1px #ffffff; }
+  .vp-circle-preview {
+    position: absolute;
+    border: 2px dashed #e02020;
+    border-radius: 50%;
+    background: rgba(224, 32, 32, 0.08);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8);
+    pointer-events: none;
+  }
+  .vp-mark-num {
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 3px;
+    color: #ffffff;
+    background: #e02020;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .vp-pin .vp-mark-num {
+    position: static;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    background: transparent;
+    line-height: 1;
+  }
+  aside { flex: 0 0 360px; min-width: 0; }
+  #vp-list { display: flex; flex-direction: column; gap: 8px; }
+  .vp-card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 8px;
+    align-items: center;
+    padding: 8px;
+    background: #ffffff;
+    border: 1px solid #d4d4d8;
+    border-radius: 6px;
+  }
+  .vp-card-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+  .vp-num { font-weight: 700; }
+  .vp-kind { font-size: 12px; color: #52525b; }
+  .vp-coord { font-size: 12px; color: #52525b; font-variant-numeric: tabular-nums; }
+  .vp-element { grid-column: 1 / -1; font-size: 12px; color: #3f3f46; word-break: break-all; }
+  .vp-memo { grid-column: 1; min-width: 0; font: inherit; padding: 3px 6px; border: 1px solid #d4d4d8; border-radius: 4px; }
+  .vp-delete { grid-column: 2; }
+  #vp-output-area { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  #vp-output {
+    flex: 1 1 100%;
+    min-height: 180px;
+    padding: 8px;
+    color: #18181b;
+    background: #ffffff;
+    border: 1px solid #d4d4d8;
+    border-radius: 6px;
+    font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+  #vp-png-preview-wrap {
+    margin-top: 12px;
+    padding: 8px;
+    background: #ffffff;
+    border: 1px solid #d4d4d8;
+    border-radius: 6px;
+  }
+  #vp-png-preview-wrap[hidden] { display: none; }
+  .vp-png-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: #52525b;
+  }
+  #vp-png-preview {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #e4e4e7;
+    border-radius: 4px;
+  }
+  @media (max-width: 899px) {
+    main { flex-direction: column; }
+    #vp-stage { width: 100%; }
+    aside { flex: 0 0 auto; width: 100%; }
+  }
+</style>
+<script type="application/json" id="vp-payload">__VISUAL_PIN_PAYLOAD__</script>
+</head>
+<body>
+<header id="vp-header">
+  <span id="vp-title"></span>
+  <button type="button" id="vp-mode-pin" aria-pressed="true">指摘</button>
+  <button type="button" id="vp-mode-operate" aria-pressed="false">操作</button>
+  <button type="button" id="vp-pause">一時停止</button>
+  <button type="button" id="vp-undo">1つ戻す</button>
+  <button type="button" id="vp-clear">全消去</button>
+  <button type="button" id="vp-png">PNG保存</button>
+  <span id="vp-status" role="status" aria-live="polite"></span>
+</header>
+<main>
+  <section id="vp-stage">
+    <div id="vp-content">
+      <div id="vp-overlay"></div>
+    </div>
+  </section>
+  <aside>
+    <div id="vp-list"></div>
+    <div id="vp-output-area">
+      <button type="button" id="vp-make-text">貼り付ける文章を作る</button>
+      <button type="button" id="vp-copy">コピー</button>
+      <textarea id="vp-output" readonly aria-label="貼り付ける文章"></textarea>
+    </div>
+    <div id="vp-png-preview-wrap" hidden>
+      <div class="vp-png-preview-head">
+        <span>PNG プレビュー（右クリックでコピー・保存）</span>
+        <button type="button" id="vp-png-preview-close">閉じる</button>
+      </div>
+      <img id="vp-png-preview" alt="赤ペン付きPNGプレビュー">
+    </div>
+  </aside>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  const PAYLOAD = JSON.parse(document.getElementById("vp-payload").textContent);
+  const STORAGE_VERSION = 1;
+  const STORAGE_PREFIX = "visual-pin:v" + STORAGE_VERSION + ":";
+  const DRAG_THRESHOLD_PX = 8;
+  const MARK_COLOR = "#e02020";
+  const PIN_DIAMETER_PX = 20;
+  const MIN_RADIUS_PCT = 0.1;
+  const FRAME_BASE_WIDTH = 1280;
+  const FRAME_BASE_HEIGHT = 800;
+  const FRAME_MIN_HEIGHT = 800;
+  const FRAME_MAX_HEIGHT = 10000;
+  const NUMERAL_COUNT = 20;
+  const NUMERAL_CODEPOINT_BASE = 0x2460;
+  const NUMERALS = Array.from({ length: NUMERAL_COUNT }, function (_unused, index) {
+    return String.fromCodePoint(NUMERAL_CODEPOINT_BASE + index);
+  });
+  const PIN_FONT_PX = 11;
+  const PIN_FONT_MIN_PX = 9;
+  const PIN_STROKE_PX = 2;
+  const PIN_STROKE_MIN_PX = 1.5;
+  const CIRCLE_FONT_PX = 10;
+  const CIRCLE_FONT_MIN_PX = 8;
+  const CIRCLE_STROKE_PX = 2;
+  const CIRCLE_STROKE_MIN_PX = 1;
+  const CIRCLE_BADGE_PX = 9;
+  const CIRCLE_BADGE_MIN_PX = 6;
+  const OBJECT_URL_RELEASE_DELAY_MS = 5000;
+  const STATUS = {
+    pngUnsupported: "PNG非対応: テキストで共有してください",
+    pngFailed: "PNG保存に失敗しました: テキストで共有してください",
+    pngSaved: "PNGを保存しました",
+    imageFailed: "画像を読み込めません",
+    elementFailed: "要素を取得できません",
+    draftBroken: "下書きを読み込めませんでした",
+    storageBlocked: "下書きを保存できません",
+    copied: "コピーしました",
+    copyManual: "手動でコピーしてください",
+    empty: "指摘はまだありません"
+  };
+
+  let items = [];
+  let nextId = 1;
+  let W = 0;
+  let H = 0;
+  let scale = 1;
+  let ready = false;
+  let mode = "pin";
+  let isPaused = false;
+  let pointerStart = null;
+  let dragPreviewEl = null;
+  const MAX_UNDO_STEPS = 100;
+  let undoStack = [];
+  let storageBrokenReported = false;
+  let nextBridgeReqId = 1;
+  const pendingBridge = new Map();
+  const BRIDGE_TIMEOUT_MS = 3000;
+
+  const titleElement = document.getElementById("vp-title");
+  const statusElement = document.getElementById("vp-status");
+  const stage = document.getElementById("vp-stage");
+  const content = document.getElementById("vp-content");
+  const overlay = document.getElementById("vp-overlay");
+  const list = document.getElementById("vp-list");
+  const output = document.getElementById("vp-output");
+  const pauseButton = document.getElementById("vp-pause");
+  const modePinButton = document.getElementById("vp-mode-pin");
+  const modeOperateButton = document.getElementById("vp-mode-operate");
+
+  const sheet = {
+    sheetId: PAYLOAD.sheetId,
+    storageKey: STORAGE_PREFIX + PAYLOAD.sheetId,
+    getItems: function () {
+      return items.map(copyItem);
+    }
+  };
+  window.visualPinSheet = sheet;
+
+  function copyItem(item) {
+    return {
+      id: item.id,
+      type: item.type,
+      xPct: item.xPct,
+      yPct: item.yPct,
+      rxPct: item.rxPct,
+      ryPct: item.ryPct,
+      element: typeof item.element === "string" ? item.element : null,
+      memo: item.memo
+    };
+  }
+
+  function setStatus(message) {
+    statusElement.textContent = message;
+  }
+
+  function numberLabel(index) {
+    if (index < NUMERAL_COUNT) return NUMERALS[index];
+    return "(" + (index + 1) + ")";
+  }
+
+  function formatPct(value) {
+    return Number(value).toFixed(1);
+  }
+
+  function applyOverlayInput() {
+    overlay.style.pointerEvents = ready && mode === "pin" ? "auto" : "none";
+  }
+
+  function setMode(nextMode) {
+    mode = nextMode;
+    modePinButton.setAttribute("aria-pressed", String(mode === "pin"));
+    modeOperateButton.setAttribute("aria-pressed", String(mode === "operate"));
+    applyOverlayInput();
+  }
+
+  function applyLayout() {
+    const available = stage.clientWidth;
+    if (W <= 0 || H <= 0 || available <= 0) return;
+    scale = available / W;
+    content.style.width = W * scale + "px";
+    content.style.height = H * scale + "px";
+    const frame = document.getElementById("vp-frame");
+    if (!frame) return;
+    frame.style.width = W + "px";
+    frame.style.height = H + "px";
+    frame.style.transform = "scale(" + scale + ")";
+  }
+
+  function markReady() {
+    ready = true;
+    applyOverlayInput();
+    document.body.dataset.ready = "1";
+  }
+
+  function markFailed() {
+    ready = false;
+    applyOverlayInput();
+    document.body.dataset.ready = "error";
+    setStatus(STATUS.imageFailed);
+  }
+
+  function loadImageAsset() {
+    const image = document.createElement("img");
+    image.id = "vp-image";
+    image.alt = PAYLOAD.sourceName;
+    image.addEventListener("load", function () {
+      W = image.naturalWidth;
+      H = image.naturalHeight;
+      applyLayout();
+      markReady();
+    });
+    image.addEventListener("error", markFailed);
+    image.src = PAYLOAD.imageDataUrl;
+    content.insertBefore(image, overlay);
+  }
+
+  function getFrameDocument(frame) {
+    if (!frame) return null;
+    try {
+      return frame.contentDocument || null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function postFrameRequest(type, payload) {
+    const frame = document.getElementById("vp-frame");
+    if (!frame || !frame.contentWindow) return Promise.reject(new Error("frame unavailable"));
+    const reqId = nextBridgeReqId;
+    nextBridgeReqId += 1;
+    return new Promise(function (resolve, reject) {
+      const timer = setTimeout(function () {
+        pendingBridge.delete(reqId);
+        reject(new Error("bridge timeout"));
+      }, BRIDGE_TIMEOUT_MS);
+      pendingBridge.set(reqId, {
+        resolve: function (value) {
+          clearTimeout(timer);
+          resolve(value);
+        }
+      });
+      frame.contentWindow.postMessage(Object.assign({ type: type, reqId: reqId }, payload || {}), "*");
+    });
+  }
+
+  window.addEventListener("message", function (event) {
+    const frame = document.getElementById("vp-frame");
+    if (!frame || event.source !== frame.contentWindow) return;
+    const msg = event.data;
+    if (!msg || typeof msg !== "object" || typeof msg.reqId !== "number") return;
+    const entry = pendingBridge.get(msg.reqId);
+    if (!entry) return;
+    pendingBridge.delete(msg.reqId);
+    entry.resolve(msg);
+  });
+
+  function loadFrameAsset() {
+    const frame = document.createElement("iframe");
+    frame.id = "vp-frame";
+    frame.title = PAYLOAD.sourceName;
+    frame.style.width = FRAME_BASE_WIDTH + "px";
+    frame.style.height = FRAME_BASE_HEIGHT + "px";
+    frame.addEventListener("load", onFrameLoad);
+    content.insertBefore(frame, overlay);
+    frame.srcdoc = PAYLOAD.srcdoc;
+  }
+
+  function onFrameLoad() {
+    const frame = document.getElementById("vp-frame");
+    const doc = getFrameDocument(frame);
+    if (doc && doc.documentElement) {
+      if (PAYLOAD.kind === "svg") {
+        const root = doc.querySelector("svg");
+        const rect = root ? root.getBoundingClientRect() : null;
+        W = rect && rect.width > 0 ? Math.round(rect.width) : FRAME_BASE_WIDTH;
+        H = rect && rect.height > 0 ? Math.round(rect.height) : FRAME_BASE_HEIGHT;
+      } else {
+        W = FRAME_BASE_WIDTH;
+        H = Math.min(FRAME_MAX_HEIGHT, Math.max(FRAME_MIN_HEIGHT, doc.documentElement.scrollHeight));
+      }
+      applyLayout();
+      markReady();
+      return;
+    }
+    // sandbox 付きプレビュー等の不透明オリジン環境では contentDocument が読めないため postMessage で寸法を受け取る
+    postFrameRequest("vp:measure", { kind: PAYLOAD.kind })
+      .then(function (result) {
+        W = result && result.width > 0 ? result.width : FRAME_BASE_WIDTH;
+        H = result && result.height > 0 ? result.height : FRAME_BASE_HEIGHT;
+        applyLayout();
+        markReady();
+      })
+      .catch(function () {
+        W = FRAME_BASE_WIDTH;
+        H = FRAME_BASE_HEIGHT;
+        applyLayout();
+        markReady();
+      });
+  }
+
+  function identifyElement(xPct, yPct, itemId) {
+    if (!SETTINGS.identifiesElement) return null;
+    const frame = document.getElementById("vp-frame");
+    const doc = getFrameDocument(frame);
+    if (!doc) {
+      postFrameRequest("vp:hit", { x: (xPct / 100) * W, y: (yPct / 100) * H })
+        .then(function (result) {
+          if (!result || typeof result.element !== "string") return;
+          const target = items.find(function (entry) {
+            return entry.id === itemId;
+          });
+          if (!target) return;
+          target.element = result.element;
+          render();
+          writeDraft();
+        })
+        .catch(function () {
+          setStatus(STATUS.elementFailed);
+        });
+      return null;
+    }
+    let found = null;
+    // elementsFromPoint の当たり判定に親の注釈レイヤーが入らないように、呼ぶ間だけ透過する
+    overlay.style.pointerEvents = "none";
+    try {
+      const elements = doc.elementsFromPoint((xPct / 100) * W, (yPct / 100) * H);
+      found = elements.length > 0 ? describeElement(elements[0]) : null;
+    } catch (error) {
+      // 取得できなかったことを「要素が無い」と区別できるよう、状態欄に出してから続ける
+      setStatus(STATUS.elementFailed);
+      found = null;
+    } finally {
+      applyOverlayInput();
+    }
+    return found;
+  }
+
+  function describeElement(element) {
+    let node = element;
+    while (node) {
+      const id = node.getAttribute ? node.getAttribute("id") : null;
+      if (id) return "#" + id;
+      node = node.parentElement;
+    }
+    const tagName = element.localName || "";
+    const classes = (element.getAttribute("class") || "").trim().split(/\s+/).filter(Boolean);
+    return [tagName].concat(classes).join(".");
+  }
+
+  function roundPct(value) {
+    const rounded = Math.round(value * 10) / 10;
+    return Math.min(100, Math.max(0, rounded));
+  }
+
+  function toPercent(point) {
+    const rect = content.getBoundingClientRect();
+    return {
+      x: roundPct(((point.x - rect.left) / rect.width) * 100),
+      y: roundPct(((point.y - rect.top) / rect.height) * 100)
+    };
+  }
+
+  function clearDragPreview() {
+    if (dragPreviewEl) {
+      dragPreviewEl.remove();
+      dragPreviewEl = null;
+    }
+  }
+
+  function updateDragPreview(start, current) {
+    const distance = Math.hypot(current.x - start.x, current.y - start.y);
+    if (distance < DRAG_THRESHOLD_PX) {
+      clearDragPreview();
+      return;
+    }
+    const rect = content.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const startPct = toPercent(start);
+    const endPct = toPercent(current);
+    const startPx = { x: (startPct.x / 100) * rect.width, y: (startPct.y / 100) * rect.height };
+    const endPx = { x: (endPct.x / 100) * rect.width, y: (endPct.y / 100) * rect.height };
+    const radiusPx = Math.hypot(endPx.x - startPx.x, endPx.y - startPx.y) / 2;
+    const cxPct = roundPct((startPct.x + endPct.x) / 2);
+    const cyPct = roundPct((startPct.y + endPct.y) / 2);
+    const rxPct = Math.max(MIN_RADIUS_PCT, roundPct((radiusPx / rect.width) * 100));
+    const ryPct = Math.max(MIN_RADIUS_PCT, roundPct((radiusPx / rect.height) * 100));
+    if (!dragPreviewEl) {
+      dragPreviewEl = document.createElement("div");
+      dragPreviewEl.className = "vp-circle-preview";
+      overlay.appendChild(dragPreviewEl);
+    }
+    dragPreviewEl.style.left = (cxPct - rxPct) + "%";
+    dragPreviewEl.style.top = (cyPct - ryPct) + "%";
+    dragPreviewEl.style.width = (rxPct * 2) + "%";
+    dragPreviewEl.style.height = (ryPct * 2) + "%";
+  }
+
+  function onPointerMove(event) {
+    if (pointerStart === null) return;
+    updateDragPreview(pointerStart, { x: event.clientX, y: event.clientY });
+  }
+
+  function onPointerDown(event) {
+    if (!ready || mode !== "pin" || event.button !== 0) return;
+    event.preventDefault();
+    pointerStart = { x: event.clientX, y: event.clientY };
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp, { once: true });
+    window.addEventListener("pointercancel", onPointerCancel, { once: true });
+  }
+
+  function onPointerCancel() {
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    clearDragPreview();
+    pointerStart = null;
+  }
+
+  function onPointerUp(event) {
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointercancel", onPointerCancel);
+    clearDragPreview();
+    if (pointerStart === null) return;
+    const start = pointerStart;
+    pointerStart = null;
+    const distance = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+    if (distance < DRAG_THRESHOLD_PX) {
+      addPin(start);
+      return;
+    }
+    addCircle(start, { x: event.clientX, y: event.clientY });
+  }
+
+  function addPin(point) {
+    const position = toPercent(point);
+    const assignedId = nextId;
+    addItem({
+      type: "pin",
+      xPct: position.x,
+      yPct: position.y,
+      rxPct: 0,
+      ryPct: 0,
+      element: identifyElement(position.x, position.y, assignedId),
+      memo: ""
+    });
+  }
+
+  function addCircle(start, end) {
+    const rect = content.getBoundingClientRect();
+    const startPct = toPercent(start);
+    const endPct = toPercent(end);
+    const startPx = { x: (startPct.x / 100) * rect.width, y: (startPct.y / 100) * rect.height };
+    const endPx = { x: (endPct.x / 100) * rect.width, y: (endPct.y / 100) * rect.height };
+    const radiusPx = Math.hypot(endPx.x - startPx.x, endPx.y - startPx.y) / 2;
+    const assignedId = nextId;
+    addItem({
+      type: "circle",
+      xPct: roundPct((startPct.x + endPct.x) / 2),
+      yPct: roundPct((startPct.y + endPct.y) / 2),
+      rxPct: Math.max(MIN_RADIUS_PCT, roundPct((radiusPx / rect.width) * 100)),
+      ryPct: Math.max(MIN_RADIUS_PCT, roundPct((radiusPx / rect.height) * 100)),
+      element: identifyElement((startPct.x + endPct.x) / 2, (startPct.y + endPct.y) / 2, assignedId),
+      memo: ""
+    });
+  }
+
+  function saveUndoSnapshot() {
+    if (undoStack.length >= MAX_UNDO_STEPS) undoStack.shift();
+    undoStack.push({ items: items.map(copyItem), nextId: nextId });
+  }
+
+  function addItem(item) {
+    saveUndoSnapshot();
+    items.push(Object.assign(copyItem(item), { id: nextId }));
+    nextId += 1;
+    render();
+    writeDraft();
+  }
+
+  function deleteItem(id) {
+    saveUndoSnapshot();
+    items = items.filter(function (item) {
+      return item.id !== id;
+    });
+    render();
+    writeDraft();
+  }
+
+  function clearAll() {
+    saveUndoSnapshot();
+    items = [];
+    render();
+    removeDraft();
+  }
+
+  function undo() {
+    if (undoStack.length === 0) return;
+    const snapshot = undoStack.pop();
+    items = snapshot.items.map(copyItem);
+    nextId = snapshot.nextId;
+    render();
+    writeDraft();
+  }
+
+  function createSpan(className, text) {
+    const element = document.createElement("span");
+    element.className = className;
+    element.textContent = text;
+    return element;
+  }
+
+  function describeCoord(item) {
+    if (item.type === "pin") {
+      return "(" + formatPct(item.xPct) + "%, " + formatPct(item.yPct) + "%)";
+    }
+    return (
+      "中心(" + formatPct(item.xPct) + "%, " + formatPct(item.yPct) + "%)" +
+      " 範囲(" + formatPct(item.rxPct * 2) + "%×" + formatPct(item.ryPct * 2) + "%)"
+    );
+  }
+
+  function createMark(item, index) {
+    const mark = document.createElement("div");
+    mark.className = item.type === "pin" ? "vp-mark vp-pin" : "vp-mark vp-circle";
+    mark.dataset.itemId = String(item.id);
+    if (item.type === "pin") {
+      mark.style.left = item.xPct + "%";
+      mark.style.top = item.yPct + "%";
+    } else {
+      mark.style.left = item.xPct - item.rxPct + "%";
+      mark.style.top = item.yPct - item.ryPct + "%";
+      mark.style.width = item.rxPct * 2 + "%";
+      mark.style.height = item.ryPct * 2 + "%";
+    }
+    mark.appendChild(createSpan("vp-mark-num", String(index + 1)));
+    return mark;
+  }
+
+  function createCard(item, index) {
+    const label = numberLabel(index);
+    const card = document.createElement("div");
+    card.className = "vp-card";
+    card.dataset.itemId = String(item.id);
+
+    const head = document.createElement("div");
+    head.className = "vp-card-head";
+    head.appendChild(createSpan("vp-num", label));
+    head.appendChild(createSpan("vp-kind", item.type === "pin" ? "ピン" : "赤丸"));
+    head.appendChild(createSpan("vp-coord", describeCoord(item)));
+
+    const elementLine = createSpan("vp-element", item.element ? "要素: " + item.element : "要素: なし");
+
+    const memo = document.createElement("input");
+    memo.type = "text";
+    memo.className = "vp-memo";
+    memo.value = item.memo;
+    memo.setAttribute("aria-label", "メモ " + label);
+    memo.addEventListener("input", function () {
+      item.memo = memo.value;
+      writeDraft();
+    });
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "vp-delete";
+    remove.textContent = "削除";
+    remove.setAttribute("aria-label", label + " を削除");
+    remove.addEventListener("click", function () {
+      deleteItem(item.id);
+    });
+
+    card.appendChild(head);
+    card.appendChild(elementLine);
+    card.appendChild(memo);
+    card.appendChild(remove);
+    return card;
+  }
+
+  function render() {
+    overlay.replaceChildren();
+    list.replaceChildren();
+    items.forEach(function (item, index) {
+      overlay.appendChild(createMark(item, index));
+      list.appendChild(createCard(item, index));
+    });
+  }
+
+  function normalizeMemo(memo) {
+    const replaced = String(memo || "").replace(/\r\n|[\r\n]/g, " ");
+    return replaced.trim() === "" ? "なし" : replaced;
+  }
+
+  function buildText() {
+    if (items.length === 0) return STATUS.empty;
+    const lines = [
+      "【ビジュアル指摘】" + PAYLOAD.title,
+      "対象: " + PAYLOAD.sourceName + " (" + SETTINGS.label + ")"
+    ];
+    items.forEach(function (item, index) {
+      const label = numberLabel(index);
+      const element = item.element ? item.element : "なし";
+      lines.push("");
+      if (item.type === "pin") {
+        lines.push(label + " [ピン] (" + formatPct(item.xPct) + "%, " + formatPct(item.yPct) + "%) 要素: " + element);
+      } else {
+        lines.push(
+          label + " [赤丸] 中心(" + formatPct(item.xPct) + "%, " + formatPct(item.yPct) + "%)" +
+          " 範囲(" + formatPct(item.rxPct * 2) + "%×" + formatPct(item.ryPct * 2) + "%) 要素: " + element
+        );
+      }
+      lines.push("   メモ: " + normalizeMemo(item.memo));
+    });
+    return lines.join("\n");
+  }
+
+  function makeText() {
+    output.value = buildText();
+    output.select();
+  }
+
+  function noteStorageBroken() {
+    if (storageBrokenReported) return;
+    storageBrokenReported = true;
+    setStatus(STATUS.storageBlocked);
+  }
+
+  function storageOf() {
+    try {
+      return window.localStorage;
+    } catch (error) {
+      noteStorageBroken();
+      return null;
+    }
+  }
+
+  function readDraft() {
+    const storage = storageOf();
+    if (!storage) return null;
+    let raw = null;
+    try {
+      raw = storage.getItem(sheet.storageKey);
+    } catch (error) {
+      noteStorageBroken();
+      return null;
+    }
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch (error) {
+      // 壊れた下書きを残すと同じ失敗を繰り返すため、知らせてからキーを捨てる
+      setStatus(STATUS.draftBroken);
+      removeDraft();
+      return null;
+    }
+  }
+
+  function writeDraft() {
+    const storage = storageOf();
+    if (!storage) return;
+    try {
+      storage.setItem(sheet.storageKey, JSON.stringify({ v: STORAGE_VERSION, items: items, nextId: nextId }));
+    } catch (error) {
+      noteStorageBroken();
+    }
+  }
+
+  function removeDraft() {
+    const storage = storageOf();
+    if (!storage) return;
+    try {
+      storage.removeItem(sheet.storageKey);
+    } catch (error) {
+      noteStorageBroken();
+    }
+  }
+
+  function isStoredItem(item) {
+    return Boolean(item) &&
+      typeof item === "object" &&
+      Number.isInteger(item.id) &&
+      (item.type === "pin" || item.type === "circle") &&
+      Number.isFinite(item.xPct) &&
+      Number.isFinite(item.yPct) &&
+      Number.isFinite(item.rxPct) &&
+      Number.isFinite(item.ryPct) &&
+      typeof item.memo === "string";
+  }
+
+  function highestId(entries) {
+    return entries.reduce(function (highest, item) {
+      return Math.max(highest, item.id);
+    }, 0);
+  }
+
+  function restoreDraft() {
+    const draft = readDraft();
+    if (!draft || draft.v !== STORAGE_VERSION || !Array.isArray(draft.items)) return;
+    if (!draft.items.every(isStoredItem)) return;
+    items = draft.items.map(copyItem);
+    const stored = Number.isInteger(draft.nextId) ? draft.nextId : 1;
+    nextId = Math.max(stored, highestId(items) + 1);
+  }
+
+  function getHook() {
+    const frame = document.getElementById("vp-frame");
+    if (!frame || !frame.contentWindow) return null;
+    try {
+      return frame.contentWindow.__visualPin || null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function togglePause() {
+    const frame = document.getElementById("vp-frame");
+    if (!frame || !frame.contentWindow) return;
+    const hook = getHook();
+    isPaused = hook ? !hook.isPaused() : !isPaused;
+    if (hook) {
+      if (isPaused) hook.pause();
+      else hook.resume();
+    } else {
+      frame.contentWindow.postMessage({ type: "vp:pause", paused: isPaused }, "*");
+    }
+    pauseButton.textContent = isPaused ? "再開" : "一時停止";
+  }
+
+  function findLargest(elements) {
+    let best = null;
+    let bestArea = 0;
+    elements.forEach(function (element) {
+      const rect = element.getBoundingClientRect();
+      const area = rect.width * rect.height;
+      if (area > bestArea) {
+        best = element;
+        bestArea = area;
+      }
+    });
+    return best;
+  }
+
+  function hasAncestor(element, tagName) {
+    const parent = element.parentElement;
+    return parent !== null && parent.closest(tagName) !== null;
+  }
+
+  function findDrawableTarget(doc) {
+    const svgRoots = Array.from(doc.querySelectorAll("svg")).filter(function (element) {
+      return !hasAncestor(element, "svg");
+    });
+    const canvasRoots = Array.from(doc.querySelectorAll("canvas")).filter(function (element) {
+      return !hasAncestor(element, "svg") && !hasAncestor(element, "canvas");
+    });
+    const vector = findLargest(svgRoots.concat(canvasRoots));
+    if (vector) return vector;
+    return findLargest(Array.from(doc.querySelectorAll("img")));
+  }
+
+  function loadImage(source) {
+    return new Promise(function (resolve, reject) {
+      const image = new Image();
+      image.addEventListener("load", function () {
+        resolve(image);
+      });
+      image.addEventListener("error", function () {
+        reject(new Error("画像を作れません"));
+      });
+      image.src = source;
+    });
+  }
+
+  function svgDataUrl(doc, svg, width, height) {
+    const clone = svg.cloneNode(true);
+    // 親 HTML 側の <style> で色付けされた作品でも色が抜けないよう、複製へスタイルを持ち込む
+    const styleText = Array.from(doc.querySelectorAll("style"))
+      .map(function (element) {
+        return element.textContent;
+      })
+      .join("\n");
+    if (styleText.trim() !== "") {
+      const style = doc.createElementNS(svg.namespaceURI, "style");
+      style.textContent = styleText;
+      clone.insertBefore(style, clone.firstChild);
+    }
+    clone.setAttribute("width", String(width));
+    clone.setAttribute("height", String(height));
+    if (!clone.getAttribute("xmlns")) clone.setAttribute("xmlns", svg.namespaceURI);
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  }
+
+  function drawPin(context, centerX, centerY, radius, label, factor) {
+    context.beginPath();
+    context.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    context.fillStyle = MARK_COLOR;
+    context.fill();
+    context.lineWidth = Math.max(PIN_STROKE_MIN_PX, PIN_STROKE_PX * factor);
+    context.strokeStyle = "#ffffff";
+    context.stroke();
+    context.fillStyle = "#ffffff";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = "700 " + Math.max(PIN_FONT_MIN_PX, Math.round(PIN_FONT_PX * factor)) + "px system-ui, sans-serif";
+    context.fillText(label, centerX, centerY);
+  }
+
+  function drawCircle(context, centerX, centerY, radiusX, radiusY, label, factor) {
+    context.beginPath();
+    context.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
+    context.lineWidth = Math.max(CIRCLE_STROKE_MIN_PX, CIRCLE_STROKE_PX * factor);
+    context.strokeStyle = MARK_COLOR;
+    context.stroke();
+    const badge = Math.max(CIRCLE_BADGE_MIN_PX, CIRCLE_BADGE_PX * factor);
+    context.beginPath();
+    context.arc(centerX - radiusX, centerY - radiusY, badge, 0, Math.PI * 2);
+    context.fillStyle = MARK_COLOR;
+    context.fill();
+    context.fillStyle = "#ffffff";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = "700 " + Math.max(CIRCLE_FONT_MIN_PX, Math.round(CIRCLE_FONT_PX * factor)) + "px system-ui, sans-serif";
+    context.fillText(label, centerX - radiusX, centerY - radiusY);
+  }
+
+  function drawMarks(context, geometry) {
+    const factor = scale > 0 ? 1 / scale : 1;
+    items.forEach(function (item, index) {
+      const centerX = (item.xPct / 100) * geometry.logicalWidth - geometry.offsetX;
+      const centerY = (item.yPct / 100) * geometry.logicalHeight - geometry.offsetY;
+      if (item.type === "pin") {
+        drawPin(context, centerX, centerY, (PIN_DIAMETER_PX / 2) * factor, String(index + 1), factor);
+        return;
+      }
+      drawCircle(
+        context,
+        centerX,
+        centerY,
+        (item.rxPct / 100) * geometry.logicalWidth,
+        (item.ryPct / 100) * geometry.logicalHeight,
+        String(index + 1),
+        factor
+      );
+    });
+  }
+
+  function canvasToBlob(canvas) {
+    return new Promise(function (resolve, reject) {
+      canvas.toBlob(function (blob) {
+        if (blob) {
+          resolve(blob);
+          return;
+        }
+        // null は「書けたが中身が無い」ではなく失敗。無言で終わらせず savePng の catch へ渡す
+        reject(new Error("PNG を作れません"));
+      }, "image/png");
+    });
+  }
+
+  function createImagePngBlob() {
+    const source = document.getElementById("vp-image");
+    if (!source || !source.naturalWidth) {
+      setStatus(STATUS.pngUnsupported);
+      return Promise.resolve(null);
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = source.naturalWidth;
+    canvas.height = source.naturalHeight;
+    const context = canvas.getContext("2d");
+    context.drawImage(source, 0, 0);
+    drawMarks(context, { logicalWidth: canvas.width, logicalHeight: canvas.height, offsetX: 0, offsetY: 0 });
+    return canvasToBlob(canvas);
+  }
+
+  async function rasterizeTarget(doc, target) {
+    const rect = target.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (target.localName === "svg") {
+      const image = await loadImage(svgDataUrl(doc, target, width, height));
+      context.drawImage(image, 0, 0, width, height);
+    } else {
+      context.drawImage(target, 0, 0, width, height);
+    }
+    drawMarks(context, {
+      logicalWidth: W,
+      logicalHeight: H,
+      offsetX: rect.left,
+      offsetY: rect.top
+    });
+    return canvasToBlob(canvas);
+  }
+
+  async function createFramePngBlob() {
+    const frame = document.getElementById("vp-frame");
+    const doc = getFrameDocument(frame);
+    if (doc) {
+      const target = findDrawableTarget(doc);
+      if (!target) {
+        setStatus(STATUS.pngUnsupported);
+        return null;
+      }
+      return rasterizeTarget(doc, target);
+    }
+    const result = await postFrameRequest("vp:export", {});
+    if (!result || result.unsupported) {
+      setStatus(STATUS.pngUnsupported);
+      return null;
+    }
+    if (result.failed || !result.dataUrl) {
+      throw new Error("PNG を作れません");
+    }
+    const image = await loadImage(result.dataUrl);
+    const canvas = document.createElement("canvas");
+    canvas.width = result.width;
+    canvas.height = result.height;
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0, result.width, result.height);
+    drawMarks(context, {
+      logicalWidth: W,
+      logicalHeight: H,
+      offsetX: result.offsetX,
+      offsetY: result.offsetY
+    });
+    return canvasToBlob(canvas);
+  }
+
+  function createPngBlob() {
+    return SETTINGS.createPng();
+  }
+
+  function downloadBlob(blob) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "visual-pin-" + sheet.sheetId + ".png";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    // ダウンロードが始まる前に URL を無効にしないよう、少し待ってから解放する
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, OBJECT_URL_RELEASE_DELAY_MS);
+  }
+
+  function showPngPreview(blob) {
+    const wrap = document.getElementById("vp-png-preview-wrap");
+    const img = document.getElementById("vp-png-preview");
+    if (!wrap || !img) return;
+    const reader = new FileReader();
+    reader.addEventListener("load", function () {
+      if (typeof reader.result === "string") {
+        img.src = reader.result;
+        wrap.hidden = false;
+      }
+    });
+    reader.readAsDataURL(blob);
+  }
+
+  async function savePng() {
+    try {
+      const blob = await createPngBlob();
+      if (!blob) return;
+      showPngPreview(blob);
+      downloadBlob(blob);
+      setStatus(STATUS.pngSaved + "（ダウンロード / 下のプレビュー）");
+    } catch (error) {
+      // 汚れた canvas の SecurityError など、描画や書き出しの失敗はテキスト出力へ退避させる
+      setStatus(STATUS.pngFailed);
+    }
+  }
+
+  async function copyText() {
+    const text = output.value || buildText();
+    output.value = text;
+    output.select();
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus(STATUS.copied);
+      return;
+    } catch (error) {
+      // クリップボード API が無い・拒否された場合は、選択済みの textarea から手動コピーへ落とす
+    }
+    try {
+      const copied = document.execCommand("copy");
+      setStatus(copied ? STATUS.copied : STATUS.copyManual);
+    } catch (error) {
+      setStatus(STATUS.copyManual);
+    }
+  }
+
+  // 種別ごとに変わるのは、ラベル・対象の読み込み方・PNG の作り方・要素識別と一時停止の可否の 4 点。
+  // ここに集約し、各処理からはこの定義だけを参照する。
+  const KIND_SETTINGS = {
+    image: {
+      label: "静止画",
+      loadAsset: loadImageAsset,
+      createPng: createImagePngBlob,
+      identifiesElement: false,
+      canPause: false
+    },
+    html: {
+      label: "HTML",
+      loadAsset: loadFrameAsset,
+      createPng: createFramePngBlob,
+      identifiesElement: true,
+      canPause: true
+    },
+    svg: {
+      label: "SVG",
+      loadAsset: loadFrameAsset,
+      createPng: createFramePngBlob,
+      identifiesElement: true,
+      canPause: true
+    }
+  };
+  const SETTINGS = KIND_SETTINGS[PAYLOAD.kind] || KIND_SETTINGS.html;
+
+  function init() {
+    titleElement.textContent = PAYLOAD.title;
+    document.title = PAYLOAD.title;
+    if (!SETTINGS.canPause) pauseButton.hidden = true;
+    restoreDraft();
+    render();
+    setMode("pin");
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(function () {
+        applyLayout();
+      }).observe(stage);
+    }
+    SETTINGS.loadAsset();
+  }
+
+  overlay.addEventListener("pointerdown", onPointerDown);
+  modePinButton.addEventListener("click", function () {
+    setMode("pin");
+  });
+  modeOperateButton.addEventListener("click", function () {
+    setMode("operate");
+  });
+  pauseButton.addEventListener("click", togglePause);
+  document.getElementById("vp-undo").addEventListener("click", undo);
+  document.getElementById("vp-clear").addEventListener("click", clearAll);
+  document.getElementById("vp-png").addEventListener("click", function () {
+    void savePng();
+  });
+  document.getElementById("vp-make-text").addEventListener("click", makeText);
+  document.getElementById("vp-copy").addEventListener("click", function () {
+    void copyText();
+  });
+  output.addEventListener("click", function () {
+    output.select();
+  });
+  document.getElementById("vp-png-preview-close").addEventListener("click", function () {
+    document.getElementById("vp-png-preview-wrap").hidden = true;
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>

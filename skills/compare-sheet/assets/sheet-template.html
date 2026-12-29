@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src file: data: blob:; media-src file: data: blob:; font-src data:; form-action 'none'; base-uri 'none';">
+<title>比較シート — __TITLE__</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #475569;
+    --accent: #38bdf8;
+    --good: #22c55e;
+    --maybe: #f59e0b;
+    --bad: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    padding-bottom: 72px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .title { font-size: 16px; font-weight: 700; }
+  .storage-note { flex-basis: 100%; font-size: 11px; color: var(--muted); text-align: right; }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .group.hidden { display: none; }
+  .group span { margin-right: 4px; }
+  button {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button:hover { background: #475569; }
+  button.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  main {
+    max-width: 1440px;
+    margin: 20px auto;
+    padding: 0 20px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(var(--card-min, 300px), 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s, opacity 0.15s;
+  }
+  .card.rate-good { border-color: var(--good); }
+  .card.rate-maybe { border-color: var(--maybe); }
+  .card.rate-bad { opacity: 0.45; border-color: var(--border); }
+  .card.hidden { display: none; }
+
+  .card-head {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .card-head-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-label { font-size: 14px; font-weight: 700; }
+  .card-id { color: var(--muted); font-size: 11px; font-family: monospace; }
+  .card-intent { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    min-height: 150px;
+    flex: 1;
+    overflow: auto;
+    gap: 10px;
+  }
+  .stage.bg-checker {
+    background-color: #cbd5e1;
+    background-image:
+      linear-gradient(45deg, #94a3b8 25%, transparent 25%),
+      linear-gradient(-45deg, #94a3b8 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #94a3b8 75%),
+      linear-gradient(-45deg, transparent 75%, #94a3b8 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .stage.bg-white { background: #ffffff; color: #0f172a; }
+  .stage.bg-dark { background: #0b1220; }
+  .stage.bg-grass { background: #4d7c4f; }
+
+  .media-img { display: block; max-width: 100%; height: auto; }
+  .media-img.pixelated {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .stage audio { width: 100%; max-width: 320px; }
+
+  .card-foot {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rate-row { display: flex; gap: 6px; }
+  .rate-btn {
+    flex: 1;
+    padding: 6px 0;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .rate-btn.sel-good { background: var(--good); color: #052e16; border-color: var(--good); }
+  .rate-btn.sel-maybe { background: var(--maybe); color: #451a03; border-color: var(--maybe); }
+  .rate-btn.sel-bad { background: var(--bad); color: #fff; border-color: var(--bad); }
+
+  input[type="text"], textarea {
+    width: 100%;
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  input[type="text"]:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .export-box {
+    margin-top: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .export-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .primary {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+    font-weight: 700;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+  .primary:hover { background: #7dd3fc; }
+  #output {
+    min-height: 150px;
+    font-family: monospace;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title" id="pageTitle">比較シート</div>
+  <div class="toolbar">
+    <div class="group" id="bgGroup">
+      <span>背景</span>
+      <button data-bg="bg-checker">市松</button>
+      <button data-bg="bg-white">白</button>
+      <button data-bg="bg-dark">黒</button>
+      <button data-bg="bg-grass">緑</button>
+    </div>
+    <div class="group" id="scaleGroup">
+      <span>倍率</span>
+      <button data-scale="1">1x</button>
+      <button data-scale="2">2x</button>
+      <button data-scale="3">3x</button>
+      <button data-scale="4">4x</button>
+    </div>
+    <div class="group" id="filterGroup">
+      <span>表示</span>
+      <button class="active" data-filter="all">すべて</button>
+      <button data-filter="pick">◎・○</button>
+      <button data-filter="unrated">未評価</button>
+    </div>
+  </div>
+  <div id="storageNote" class="storage-note" role="status" hidden></div>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+
+  <section class="export-box">
+    <input type="text" id="overallNote" placeholder="全体メモ（例: Aの輪郭とBの色を合わせたい）">
+    <div class="export-actions">
+      <button class="primary" id="buildBtn">貼り付ける文章を作る</button>
+      <button id="resetBtn">評価をリセット</button>
+      <span id="summaryCount" style="font-size:12px; color:var(--muted);"></span>
+    </div>
+    <textarea id="output" readonly></textarea>
+  </section>
+</main>
+
+<script>
+  // === TODO: CONFIG と ITEMS を埋める ===
+  const CONFIG = {
+    title: '比較シートサンプル',
+    storageKey: 'compare_sheet_sample_01',
+    showBgToggle: true,
+    showScaleToggle: false,
+    defaultBg: 'bg-dark',
+    defaultScale: 3,
+    pixelated: false
+  };
+
+  // type: 'image' | 'html' | 'audio'
+  const ITEMS = [
+    // { id: 'A', label: '案A', intent: '輪郭1px・暖色', type: 'image', src: 'data:image/png;base64,...', width: 128, height: 80 },
+    // { id: 'B', label: '案B', intent: '余白広め・落ち着いた配色', type: 'html', html: '<div>...</div>' },
+    // { id: 'C', label: '案C', intent: 'アタック強め', type: 'audio', src: 'data:audio/wav;base64,...' }
+  ];
+  // === ここまで ===
+
+  // 1回再生トリガー用のカスタムハンドラ辞書（必要な場合に追加）
+  window.SHEET_ACTIONS = window.SHEET_ACTIONS || {};
+
+  const VALID_BGS = ['bg-checker', 'bg-white', 'bg-dark', 'bg-grass'];
+  const VALID_RATINGS = ['good', 'maybe', 'bad', ''];
+  const VALID_FILTERS = ['all', 'pick', 'unrated'];
+  const VALID_SCALES = [1, 2, 3, 4];
+  const STORAGE_DISABLED_NOTICE = '下書きの自動保存はこのブラウザ環境では無効です';
+  const STORAGE_CORRUPT_NOTICE = '保存済みの下書きが破損していたため初期状態で開きました';
+  let shownStorageNotice = '';
+
+  let state = {
+    bg: CONFIG.defaultBg || 'bg-dark',
+    scale: CONFIG.defaultScale || 2,
+    filter: 'all',
+    ratings: {},
+    notes: {},
+    overall: ''
+  };
+
+  function setStorageNotice(kind, text) {
+    if (shownStorageNotice === kind) return;
+    shownStorageNotice = kind;
+    const note = document.getElementById('storageNote');
+    if (!kind) {
+      note.textContent = '';
+      note.hidden = true;
+      return;
+    }
+    note.textContent = text;
+    note.hidden = false;
+  }
+
+  function showStorageDisabledNotice() {
+    setStorageNotice('disabled', STORAGE_DISABLED_NOTICE);
+  }
+
+  function clearStorageDisabledNotice() {
+    if (shownStorageNotice !== 'disabled') return;
+    setStorageNotice('', '');
+  }
+
+  function sanitizeRatings(rawRatings) {
+    const clean = {};
+    if (!rawRatings || typeof rawRatings !== 'object') return clean;
+    Object.keys(rawRatings).forEach(id => {
+      const rating = rawRatings[id];
+      if (typeof rating === 'string' && VALID_RATINGS.includes(rating)) clean[id] = rating;
+    });
+    return clean;
+  }
+
+  function sanitizeNotes(rawNotes) {
+    const clean = {};
+    if (!rawNotes || typeof rawNotes !== 'object') return clean;
+    Object.keys(rawNotes).forEach(id => {
+      if (typeof rawNotes[id] === 'string') clean[id] = rawNotes[id];
+    });
+    return clean;
+  }
+
+  let raw = null;
+  try {
+    raw = localStorage.getItem(CONFIG.storageKey);
+  } catch (e) {
+    // 読み取れなくても既定値のシートは描画できる。保存が効かないことは一度だけ利用者へ知らせる。
+    showStorageDisabledNotice();
+  }
+
+  if (raw !== null) {
+    try {
+      const saved = JSON.parse(raw);
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+        const savedScale = Number(saved.scale);
+        state = {
+          bg: VALID_BGS.includes(saved.bg) ? saved.bg : 'bg-dark',
+          scale: VALID_SCALES.includes(savedScale) ? savedScale : state.scale,
+          filter: VALID_FILTERS.includes(saved.filter) ? saved.filter : state.filter,
+          ratings: sanitizeRatings(saved.ratings),
+          notes: sanitizeNotes(saved.notes),
+          overall: typeof saved.overall === 'string' ? saved.overall : ''
+        };
+      }
+    } catch (e) {
+      // 破損した JSON は初期状態で開き、保存し直せば復旧できることを利用者へ知らせる。
+      setStorageNotice('corrupt', STORAGE_CORRUPT_NOTICE);
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
+      clearStorageDisabledNotice();
+    } catch (e) {
+      showStorageDisabledNotice();
+    }
+    updateCount();
+  }
+
+  document.title = `比較シート — ${CONFIG.title}`;
+  document.getElementById('pageTitle').textContent = `比較シート: ${CONFIG.title} (${ITEMS.length}案)`;
+  if (!CONFIG.showBgToggle) document.getElementById('bgGroup').classList.add('hidden');
+  if (!CONFIG.showScaleToggle) document.getElementById('scaleGroup').classList.add('hidden');
+
+  const grid = document.getElementById('grid');
+  const overallNote = document.getElementById('overallNote');
+  overallNote.value = state.overall || '';
+  overallNote.oninput = () => { state.overall = overallNote.value; save(); };
+
+  function escapeAttr(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  }
+
+  function renderCards() {
+    grid.innerHTML = '';
+    if (CONFIG.showScaleToggle && ITEMS.some(i => i.width)) {
+      const maxW = Math.max(...ITEMS.map(i => (i.width || 128) * state.scale));
+      grid.style.setProperty('--card-min', Math.max(260, Math.min(520, maxW + 40)) + 'px');
+    } else {
+      grid.style.setProperty('--card-min', '300px');
+    }
+
+    ITEMS.forEach(item => {
+      const r = state.ratings[item.id] || '';
+      const card = document.createElement('div');
+      card.className = 'card' + (r ? ` rate-${r}` : '');
+      card.dataset.id = item.id;
+
+      const playBtnHtml = item.playAction
+        ? `<button type="button" class="play-once-btn" data-action="${escapeAttr(item.playAction)}">▶ 1回再生</button>`
+        : '';
+
+      card.innerHTML = `
+        <div class="card-head">
+          <div class="card-head-top">
+            <span class="card-label">${escapeAttr(item.label || item.id)}</span>
+            <span class="card-id">${escapeAttr(item.id)}</span>
+          </div>
+          <div class="card-intent">${escapeAttr(item.intent || '')}</div>
+        </div>
+        <div class="stage ${state.bg}">
+          ${playBtnHtml}
+        </div>
+        <div class="card-foot">
+          <div class="rate-row">
+            <button type="button" class="rate-btn ${r === 'good' ? 'sel-good' : ''}" data-r="good">◎</button>
+            <button type="button" class="rate-btn ${r === 'maybe' ? 'sel-maybe' : ''}" data-r="maybe">○</button>
+            <button type="button" class="rate-btn ${r === 'bad' ? 'sel-bad' : ''}" data-r="bad">×</button>
+          </div>
+          <input type="text" class="note-input" placeholder="メモ" value="${escapeAttr(state.notes[item.id] || '')}">
+        </div>
+      `;
+
+      const stage = card.querySelector('.stage');
+      const playBtn = stage.querySelector('.play-once-btn');
+      if (item.type === 'image') {
+        const img = document.createElement('img');
+        img.className = 'media-img' + (CONFIG.pixelated ? ' pixelated' : '');
+        img.src = String(item.src || '');
+        img.alt = String(item.label || item.id || '');
+        if (CONFIG.showScaleToggle && item.width) img.width = item.width * state.scale;
+        if (CONFIG.showScaleToggle && item.height) img.height = item.height * state.scale;
+        stage.insertBefore(img, playBtn);
+      } else if (item.type === 'audio') {
+        const audio = document.createElement('audio');
+        audio.controls = true;
+        audio.preload = 'metadata';
+        audio.src = String(item.src || '');
+        stage.insertBefore(audio, playBtn);
+      } else if (item.html) {
+        stage.insertAdjacentHTML('afterbegin', item.html);
+      }
+
+      card.querySelectorAll('.rate-btn').forEach(btn => {
+        btn.onclick = () => {
+          const val = btn.dataset.r;
+          state.ratings[item.id] = (state.ratings[item.id] === val) ? '' : val;
+          save();
+          applyCardState(card, item.id);
+          applyFilter();
+        };
+      });
+
+      if (playBtn) {
+        playBtn.onclick = () => {
+          const fn = window.SHEET_ACTIONS[playBtn.dataset.action];
+          if (typeof fn === 'function') fn(card);
+        };
+      }
+
+      const audioEl = card.querySelector('audio');
+      if (audioEl) {
+        audioEl.addEventListener('play', () => {
+          document.querySelectorAll('audio').forEach(other => {
+            if (other !== audioEl && !other.paused) {
+              other.pause();
+              other.currentTime = 0;
+            }
+          });
+        });
+      }
+
+      const inp = card.querySelector('input.note-input');
+      inp.oninput = () => {
+        state.notes[item.id] = inp.value;
+        save();
+      };
+
+      grid.appendChild(card);
+    });
+    applyFilter();
+    updateCount();
+  }
+
+  function applyCardState(card, id) {
+    const r = state.ratings[id] || '';
+    card.className = 'card' + (r ? ` rate-${r}` : '');
+    card.querySelectorAll('.rate-btn').forEach(btn => {
+      btn.className = 'rate-btn' + (btn.dataset.r === r ? ` sel-${r}` : '');
+    });
+  }
+
+  function applyFilter() {
+    document.querySelectorAll('.card').forEach(card => {
+      const r = state.ratings[card.dataset.id] || '';
+      let show = true;
+      if (state.filter === 'pick') show = (r === 'good' || r === 'maybe');
+      if (state.filter === 'unrated') show = !r;
+      card.classList.toggle('hidden', !show);
+    });
+  }
+
+  function updateCount() {
+    let g = 0, m = 0, b = 0;
+    Object.values(state.ratings).forEach(r => {
+      if (r === 'good') g++;
+      if (r === 'maybe') m++;
+      if (r === 'bad') b++;
+    });
+    document.getElementById('summaryCount').textContent = `◎ ${g} / ○ ${m} / × ${b}`;
+  }
+
+  document.querySelectorAll('#bgGroup button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.bg === state.bg);
+    btn.onclick = () => {
+      state.bg = btn.dataset.bg;
+      document.querySelectorAll('#bgGroup button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.stage').forEach(s => { s.className = 'stage ' + state.bg; });
+      save();
+    };
+  });
+
+  document.querySelectorAll('#scaleGroup button').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.scale) === state.scale);
+    btn.onclick = () => {
+      state.scale = Number(btn.dataset.scale);
+      document.querySelectorAll('#scaleGroup button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      save();
+      renderCards();
+    };
+  });
+
+  document.querySelectorAll('#filterGroup button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.filter === state.filter);
+    btn.onclick = () => {
+      state.filter = btn.dataset.filter;
+      document.querySelectorAll('#filterGroup button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      save();
+      applyFilter();
+    };
+  });
+
+  document.getElementById('buildBtn').onclick = () => {
+    const mark = { good: '◎', maybe: '○', bad: '×' };
+    const lines = [`【比較シートの回答: ${CONFIG.title}】`];
+    ITEMS.forEach(item => {
+      const r = state.ratings[item.id];
+      const n = (state.notes[item.id] || '').trim();
+      if (r || n) {
+        const m = r ? mark[r] : '-';
+        const intentPart = item.intent ? `（${item.intent}）` : '';
+        lines.push(`- ${item.label || item.id} [${item.id}]${intentPart}: ${m}${n ? ' / ' + n : ''}`);
+      }
+    });
+    if ((state.overall || '').trim()) {
+      lines.push('', '全体メモ: ' + state.overall.trim());
+    }
+    const out = document.getElementById('output');
+    out.value = lines.join('\n');
+    out.style.display = 'block';
+    out.focus();
+    out.select();
+  };
+
+  document.getElementById('resetBtn').onclick = () => {
+    state.ratings = {};
+    state.notes = {};
+    state.overall = '';
+    overallNote.value = '';
+    document.getElementById('output').style.display = 'none';
+    save();
+    renderCards();
+  };
+
+  renderCards();
+</script>
+</body>
+</html>
