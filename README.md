@@ -4,6 +4,8 @@ English | [日本語](README.ja.md)
 
 A collection of Agent Skills for choosing, comparing, and marking up work so you can show AI agents exactly what you want. The tools work offline without external servers or extra packages.
 
+![ai-direction-kit overview](assets/overview-en.png)
+
 ## Included Skills
 
 | Skill | Use | Requirements |
