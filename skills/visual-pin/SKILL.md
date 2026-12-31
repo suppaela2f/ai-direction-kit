@@ -1,6 +1,6 @@
 ---
 name: visual-pin
-description: "Generate a self-contained single-file HTML annotation sheet (file://) to place numbered pins and red circles on images or single-file HTML/SVG works, returning coordinates, DOM element selectors, and annotated PNGs. ビジュアル指摘を書き込む指摘シートを作る。静止画や単一ファイルの HTML / SVG 作品の 1 か所ずつに、ピンと赤丸で指摘を付けて、座標と要素 ID 付きのテキスト、赤ペン付きの PNG を受け取る。「ビジュアル指摘」「ピンで指摘」「赤丸で指摘したい」「visual-pin」で使う。複数案の比較は compare-sheet を使う。"
+description: "画像・HTML/SVGにピン・赤丸で指摘し座標とPNGを得る単一HTMLシート。「ビジュアル指摘」「visual-pin」で使う。"
 ---
 
 # visual-pin

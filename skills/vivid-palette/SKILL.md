@@ -1,6 +1,6 @@
 ---
 name: vivid-palette
-description: "Deterministically generate vivid 9-color palettes in OKLCH without black or neutral grays, preserving chroma even in shadow roles (JSON, CSS custom properties, or HEX output). 黒と無彩色グレーを使わない鮮やかな 9 色パレットを OKLCH で決定的に生成する CLI（vivid-palette）を使う。UI・Web アプリ・図解・スライドなどの配色を考えるとき、1 色を基準に残りの配色を組み立てたいとき、CSS 変数や HEX・OKLCH のパレット定義が欲しいときに使う。"
+description: "黒・無彩色を使わない鮮やかな9色パレットを OKLCH で生成する CLI。UI・図解・スライド配色や CSS/HEX 出力に使う。"
 ---
 
 # vivid-palette

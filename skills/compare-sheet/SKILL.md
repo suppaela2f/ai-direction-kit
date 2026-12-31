@@ -1,6 +1,6 @@
 ---
 name: compare-sheet
-description: "Build a self-contained single-file HTML comparison sheet (file://) to review 3-4 visual, UI, or audio variants and align on aesthetic preferences. 画像・SVG・動くUI部品・音声などの複数案（3〜4案）を1枚完結のHTML（比較シート）に並べて人に見せ、評価から好みの傾向を言語化・認識合わせしてから改善へつなぐワークフロー。「比較シート」「並べて見比べたい」「聴き比べしたい」での明示呼び出し、または見た目・動き・音の複数バリエーションを出して方向性を探りたいときに使う。"
+description: "3〜4案（画像・SVG・UI・音声）を単一HTMLに並べて好みを合わせる。「比較シート」「見比べ」「聴き比べ」で使う。"
 ---
 
 # compare-sheet（比較シート）
